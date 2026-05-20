@@ -1,0 +1,49 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ttn {
+  id              Int      @id @default(autoincrement())
+  ttnNumber       String   @unique
+  telegramUserId  BigInt
+  telegramChatId  BigInt
+  recipientName   String
+  recipientPhone  String
+  cityName        String
+  cityRef         String
+  warehouseNumber String
+  warehouseRef    String
+  description     String
+  cost            Decimal  @db.Decimal(12, 2)
+  weight          Decimal  @db.Decimal(8, 3)
+  payerType       String
+  cashOnDelivery  Boolean
+  rawRequest      Json
+  rawResponse     Json
+  createdAt       DateTime @default(now())
+
+  @@index([telegramUserId])
+  @@index([createdAt])
+}
+
+model NpRequestLog {
+  id           Int      @id @default(autoincrement())
+  method       String
+  modelName    String
+  calledMethod String
+  requestBody  Json
+  responseBody Json
+  success      Boolean
+  errors       Json?
+  durationMs   Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([calledMethod])
+}
