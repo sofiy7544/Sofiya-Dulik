@@ -106,6 +106,7 @@ export function registerCommands(bot: Bot, deps: CommandDeps): void {
         formatSuccess({
           order: validation.order,
           ttnNumber: result.ttnNumber,
+          mock: deps.config.novaPoshta.mock,
         }),
       );
     } catch (e) {

@@ -22,6 +22,10 @@ const schema = z.object({
     .string()
     .url()
     .default('https://api.novaposhta.ua/v2.0/json/'),
+  NOVA_POSHTA_MOCK: z
+    .string()
+    .default('false')
+    .transform((v) => v.toLowerCase() === 'true' || v === '1'),
 
   NP_SENDER_REF: z.string().uuid('NP_SENDER_REF must be a UUID'),
   NP_SENDER_CONTACT_REF: z.string().uuid('NP_SENDER_CONTACT_REF must be a UUID'),
@@ -51,6 +55,7 @@ export type AppConfig = {
   novaPoshta: {
     apiKey: string;
     apiUrl: string;
+    mock: boolean;
     sender: {
       counterpartyRef: string;
       contactPersonRef: string;
@@ -88,6 +93,7 @@ export function loadConfig(): AppConfig {
     novaPoshta: {
       apiKey: env.NOVA_POSHTA_API_KEY,
       apiUrl: env.NOVA_POSHTA_API_URL,
+      mock: env.NOVA_POSHTA_MOCK,
       sender: {
         counterpartyRef: env.NP_SENDER_REF,
         contactPersonRef: env.NP_SENDER_CONTACT_REF,

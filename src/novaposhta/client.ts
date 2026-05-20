@@ -3,31 +3,39 @@ import type { PrismaClient, Prisma } from '@prisma/client';
 import { logger } from '../utils/logger';
 import { NetworkError, NovaPoshtaApiError, explainNpError } from '../errors';
 import type { NpResponse } from './types';
+import { generateMockNpResponse } from './mock';
 
 export interface NpClientOptions {
   apiKey: string;
   apiUrl: string;
   prisma?: PrismaClient;
   timeoutMs?: number;
+  mock?: boolean;
 }
 
 /**
  * Low-level Nova Poshta API client.
  * Sends POST to /v2.0/json/, persists every call to NpRequestLog (without the apiKey).
+ * When mock=true: returns canned responses, no HTTP calls, still logs to DB.
  */
 export class NovaPoshtaClient {
   private readonly http: AxiosInstance;
   private readonly apiKey: string;
   private readonly prisma?: PrismaClient;
+  private readonly mock: boolean;
 
   constructor(opts: NpClientOptions) {
     this.apiKey = opts.apiKey;
     this.prisma = opts.prisma;
+    this.mock = opts.mock ?? false;
     this.http = axios.create({
       baseURL: opts.apiUrl,
       timeout: opts.timeoutMs ?? 20_000,
       headers: { 'Content-Type': 'application/json' },
     });
+    if (this.mock) {
+      logger.warn('NovaPoshtaClient running in MOCK mode — no real TTNs will be created');
+    }
   }
 
   async call<T>(
@@ -35,6 +43,10 @@ export class NovaPoshtaClient {
     calledMethod: string,
     methodProperties: Record<string, unknown> = {},
   ): Promise<T[]> {
+    if (this.mock) {
+      return this.callMock<T>(modelName, calledMethod, methodProperties);
+    }
+
     const body = {
       apiKey: this.apiKey,
       modelName,
@@ -124,5 +136,41 @@ export class NovaPoshtaClient {
     );
 
     return response.data ?? [];
+  }
+
+  private async callMock<T>(
+    modelName: string,
+    calledMethod: string,
+    methodProperties: Record<string, unknown>,
+  ): Promise<T[]> {
+    const started = Date.now();
+    const mockResult = generateMockNpResponse(modelName, calledMethod, methodProperties);
+    const data = mockResult.data as T[];
+    const durationMs = Date.now() - started;
+
+    logger.info(
+      { modelName, calledMethod, count: data.length },
+      'NP call MOCK',
+    );
+
+    if (this.prisma) {
+      try {
+        await this.prisma.npRequestLog.create({
+          data: {
+            method: 'MOCK',
+            modelName,
+            calledMethod,
+            requestBody: { modelName, calledMethod, methodProperties } as Prisma.InputJsonValue,
+            responseBody: { mock: true, data } as unknown as Prisma.InputJsonValue,
+            success: true,
+            durationMs,
+          },
+        });
+      } catch (logErr) {
+        logger.warn({ err: (logErr as Error).message }, 'Failed to persist mock NP request log');
+      }
+    }
+
+    return data;
   }
 }

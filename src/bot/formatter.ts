@@ -5,6 +5,7 @@ export interface SuccessFormatInput {
   order: ParsedOrder;
   ttnNumber: string;
   warehouseDescription?: string;
+  mock?: boolean;
 }
 
 export function escapeHtml(s: string): string {
@@ -15,13 +16,13 @@ export function escapeHtml(s: string): string {
 }
 
 export function formatSuccess(input: SuccessFormatInput): string {
-  const { order, ttnNumber, warehouseDescription } = input;
+  const { order, ttnNumber, warehouseDescription, mock } = input;
   const warehouseLine = warehouseDescription
     ? `${warehouseDescription} (№${order.warehouse})`
     : `№${order.warehouse}`;
 
   return [
-    '✅ <b>ТТН создана</b>',
+    mock ? '✅ <b>ТТН создана (TEST / MOCK — реальной отправки нет)</b>' : '✅ <b>ТТН создана</b>',
     '',
     `<b>Клиент:</b> ${escapeHtml(order.name)}`,
     `<b>Телефон:</b> ${escapeHtml(formatPhoneForDisplay(order.phone))}`,

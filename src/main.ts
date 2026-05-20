@@ -14,6 +14,7 @@ async function main(): Promise<void> {
       allowedUsers: config.telegram.allowedUserIds.size,
       allowedChatId: config.telegram.allowedChatId?.toString() ?? null,
       rateLimit: config.rateLimitPerMinute,
+      npMock: config.novaPoshta.mock,
     },
     'Starting Nova Poshta Telegram bot',
   );
@@ -29,6 +30,7 @@ async function main(): Promise<void> {
     apiKey: config.novaPoshta.apiKey,
     apiUrl: config.novaPoshta.apiUrl,
     prisma,
+    mock: config.novaPoshta.mock,
   });
   const novaPoshta = new NovaPoshtaService(npClient);
   const orders = new OrdersService(prisma);

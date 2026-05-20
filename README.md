@@ -6,6 +6,7 @@ Production-ready Telegram-бот для внутренней группы. Пр�
 - **Команды:** `/start`, `/help`, `/ttn`, `/last`, `/status <номер>`
 - **Безопасность:** whitelist `user_id`, опциональный `chat_id`, rate-limit, env-only секреты, redaction в логах
 - **Reliability:** валидация полей, нормализация телефона, защита от дублей, логирование всех запросов NP в БД
+- **Test mode:** `NOVA_POSHTA_MOCK=true` — бот работает без реального NP-аккаунта, возвращает фейковые ТТН
 
 ---
 
@@ -40,7 +41,74 @@ Production-ready Telegram-бот для внутренней группы. Пр�
 
 ---
 
-## Пошаговый запуск
+## Деплой с телефона через Railway (рекомендовано)
+
+[Railway](https://railway.com) — облако, которое разворачивает Docker-приложения прямо из GitHub. Всё настраивается с телефона в браузере, бесплатный тестовый кредит хватает на старт, потом ~5$/мес.
+
+### Шаг 1. Подготовить GitHub-репозиторий
+
+Этот код уже в репозитории. Если ещё не сделал — смерджи ветку `claude/telegram-novaposhta-bot-YhX85` в `main` через интерфейс GitHub с телефона.
+
+### Шаг 2. Создать Telegram-бота и узнать свой ID
+
+С телефона в Telegram:
+- [@BotFather](https://t.me/BotFather) → `/newbot` → имя → username → скопируй **токен**
+- [@BotFather](https://t.me/BotFather) → `/mybots` → выбери бота → **Bot Settings** → **Group Privacy** → **Turn off**
+- [@userinfobot](https://t.me/userinfobot) → Start → запомни своё **User ID**
+
+### Шаг 3. Развернуть на Railway
+
+С телефона в браузере:
+1. https://railway.com → **Login with GitHub** → авторизуй
+2. **New Project** → **Deploy from GitHub repo** → выбери `Sofiya-Dulik`
+3. В проекте: **+ Create** → **Database** → **Add PostgreSQL**
+4. Открой сервис бота (тот, что собирается из Dockerfile) → вкладка **Variables** → **Raw Editor** → вставь:
+
+```
+TELEGRAM_BOT_TOKEN=<токен_от_BotFather>
+ALLOWED_USER_IDS=<твой_user_id_от_userinfobot>
+ALLOWED_CHAT_ID=
+NOVA_POSHTA_API_KEY=test_mock_key_not_used_yet
+NOVA_POSHTA_API_URL=https://api.novaposhta.ua/v2.0/json/
+NOVA_POSHTA_MOCK=true
+NP_SENDER_REF=00000000-0000-0000-0000-000000000001
+NP_SENDER_CONTACT_REF=00000000-0000-0000-0000-000000000002
+NP_SENDER_CITY_REF=00000000-0000-0000-0000-000000000003
+NP_SENDER_WAREHOUSE_REF=00000000-0000-0000-0000-000000000004
+NP_SENDER_PHONE=380991112233
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+LOG_LEVEL=info
+NODE_ENV=production
+RATE_LIMIT_PER_MINUTE=10
+```
+
+5. **Deploy** → дождись зелёного статуса (2-5 минут)
+6. **Logs** → должно быть `Bot is up and polling` и `NovaPoshtaClient running in MOCK mode`
+
+### Шаг 4. Тест
+
+В Telegram:
+- Напиши боту в личку `/start` → должен ответить
+- Добавь бота в свою группу
+- Отправь в группу пример `/ttn` (см. формат выше) → бот ответит **«✅ ТТН создана (TEST / MOCK)»** с фейковым номером
+- `/last` → история тестовых ТТН в БД
+- `/status <номер>` → фейковый статус
+
+### Шаг 5. Переключение на боевой режим
+
+Когда зарегистрируешься в [Новой Почте](https://novaposhta.ua) и получишь данные отправителя:
+1. В Railway → **Variables** замени:
+   - `NOVA_POSHTA_MOCK=false`
+   - `NOVA_POSHTA_API_KEY=<настоящий_ключ>`
+   - `NP_SENDER_REF`, `NP_SENDER_CONTACT_REF`, `NP_SENDER_CITY_REF`, `NP_SENDER_WAREHOUSE_REF`, `NP_SENDER_PHONE` — настоящие UUID отправителя
+2. Railway автоматически передеплоит сервис
+3. Теперь `/ttn` создаёт **настоящие** ТТН
+
+Где найти sender-данные — см. ниже в разделе **«5. Указать данные отправителя»**.
+
+---
+
+## Альтернатива: запуск локально или на VPS
 
 ### 1. Создать Telegram-бота через BotFather
 
