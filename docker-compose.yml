@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: npbot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: npbot
+      POSTGRES_PASSWORD: npbot
+      POSTGRES_DB: npbot
+    volumes:
+      - npbot-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U npbot -d npbot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: npbot-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://npbot:npbot@postgres:5432/npbot?schema=public
+
+volumes:
+  npbot-pgdata:

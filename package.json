@@ -1,0 +1,33 @@
+{
+  "name": "novaposhta-telegram-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot that creates Nova Poshta TTNs from plain-text orders",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0",
+    "axios": "1.7.9",
+    "dotenv": "16.4.7",
+    "grammy": "1.30.0",
+    "pino": "9.5.0",
+    "pino-pretty": "13.0.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "20.17.10",
+    "prisma": "5.22.0",
+    "ts-node-dev": "2.0.0",
+    "typescript": "5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
